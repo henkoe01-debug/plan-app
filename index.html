@@ -57,6 +57,10 @@ h1{font-size:22px;margin:8px 0 2px}
 .item .l1{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
 .item .l1 b{font-size:16px;overflow-wrap:anywhere}
 .l2{font-size:14px;color:var(--muted);margin-top:4px;overflow-wrap:anywhere;white-space:pre-wrap}
+.timer{display:flex;align-items:center;gap:10px;background:var(--accentbg);border:1px solid var(--accent);border-radius:16px;padding:10px 12px 10px 16px;margin-bottom:10px}
+.timer .tt{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px}
+.timer .tt b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.timer .btn{min-height:44px;background:var(--accent);border-color:var(--accent);color:#fff}
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .gear{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:20px}
 .stat{display:flex;gap:8px;margin-top:6px}
@@ -201,6 +205,20 @@ function tasks(){
   Object.keys(docs).forEach(function(k){var o=docs[k];if(o&&o.kind==="task"&&o.custom)list.push(Object.assign({note:"",minutes:0,order:o.created||0},o))});
   return list.filter(function(t){return !t.deleted}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:a.order-b.order});
 }
+var TM=null;try{TM=JSON.parse(localStorage.getItem("plan-timer")||"null")}catch(e){TM=null}
+function saveTM(){try{if(TM)localStorage.setItem("plan-timer",JSON.stringify(TM));else localStorage.removeItem("plan-timer")}catch(e){}}
+function clock(ms){var s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h+":"+pad(m)+":"+pad(s%60)}
+function stopTimer(){
+  if(!TM)return;
+  var id=TM.id,mins=Math.max(1,Math.round((Date.now()-TM.start)/60000));
+  var t=tasks().filter(function(x){return x.id===id})[0];
+  TM=null;saveTM();
+  put(id,{kind:"task",minutes:((t&&t.minutes)||0)+mins});
+}
+function startTimer(id){
+  if(TM)stopTimer();
+  TM={id:id,start:Date.now()};saveTM();render();
+}
 function isLate(t){return !t.done&&t.date<today()}
 function streak(){
   var days={};tasks().forEach(function(t){if(t.done&&t.doneAt)days[ds(new Date(t.doneAt))]=1});
@@ -264,6 +282,14 @@ function vPlan(m){
   [[n+(n===1?" Tag":" Tage"),"Serie"],[dur(mins),"Zeit gesamt"],[String(open),"Noch offen"]].forEach(function(x){var d=el("div");d.appendChild(el("b","",x[0]));d.appendChild(el("span","",x[1]));st.appendChild(d)});
   s.appendChild(st);m.appendChild(s);
 
+  if(TM){
+    var tt=tasks().filter(function(x){return x.id===TM.id})[0];
+    var tb=el("div","timer"),tx0=el("div","tt");
+    tx0.appendChild(el("span","",tt?tt.title:"Aufgabe"));
+    var cl=el("b","",clock(Date.now()-TM.start));cl.id="tmr";tx0.appendChild(cl);
+    var sb=el("button","btn","Stopp");sb.type="button";sb.onclick=stopTimer;
+    tb.appendChild(tx0);tb.appendChild(sb);m.appendChild(tb);
+  }
   var tabs=el("div","tabs");tabs.setAttribute("role","tablist");
   [["open","Offen ("+open+")",""],["late","Überfällig ("+late+")",late?"bad":""],["done","Erledigt ("+done+")",""],["all","Alle ("+list.length+")",""]].forEach(function(x){
     var b=el("button",x[2],x[1]);b.type="button";b.setAttribute("role","tab");b.setAttribute("aria-selected",String(tab===x[0]));
@@ -290,7 +316,10 @@ function vPlan(m){
     if(meta.length)tx.appendChild(el("span","n",meta.join(" · ")));
     tx.onclick=function(){editTask(t.id)};
     var ed=el("button","edit","✎");ed.type="button";ed.setAttribute("aria-label","Bearbeiten");ed.onclick=function(){editTask(t.id)};
-    row.appendChild(c);row.appendChild(tx);row.appendChild(ed);m.appendChild(row);
+    var run=TM&&TM.id===t.id;
+    var pl=el("button","edit",run?"■":"▶");pl.type="button";pl.setAttribute("aria-label",run?"Stoppuhr stoppen":"Stoppuhr starten");
+    pl.onclick=function(){if(run)stopTimer();else startTimer(t.id)};
+    row.appendChild(c);row.appendChild(tx);row.appendChild(pl);row.appendChild(ed);m.appendChild(row);
   });
   m.appendChild(el("div","rule","Regel bis zum 14.07.2027: Keine Einnahmen, keine bezahlten Aufträge, keine Affiliate-Links. Domain und Verträge nur mit deinen Eltern."));
 }
@@ -454,6 +483,7 @@ $("gear").onclick=function(){view="settings";render();window.scrollTo(0,0)};
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
 render();
 setInterval(function(){if($("ov").hidden)render()},60000);
+setInterval(function(){var e=$("tmr");if(e&&TM)e.textContent=clock(Date.now()-TM.start)},1000);
 </script>
 </body>
 </html>
