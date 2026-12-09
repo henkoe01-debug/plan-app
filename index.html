@@ -260,10 +260,11 @@ function editTask(id){
   sheet({title:t?"Aufgabe bearbeiten":"Neue Aufgabe",
     fields:[{key:"title",label:"Titel",value:t?t.title:"",required:true,max:200},
       {key:"date",label:"Datum",type:"date",value:t?t.date:today(),required:true},
-      {key:"minutes",label:"Gebrauchte Zeit (Minuten)",type:"number",value:t&&t.minutes?t.minutes:""},
+      {key:"hours",label:"Gebrauchte Zeit: Stunden",type:"number",step:"any",value:t&&t.minutes?Math.floor(t.minutes/60):""},
+      {key:"mins",label:"Gebrauchte Zeit: Minuten",type:"number",step:"any",value:t&&t.minutes?t.minutes%60:""},
       {key:"note",label:"Notiz (optional)",type:"textarea",value:t?t.note:"",max:1000}],
     save:function(v){
-      var p={title:v.title,date:v.date,note:v.note,minutes:Math.max(0,Math.round(+v.minutes||0))};
+      var p={title:v.title,date:v.date,note:v.note,minutes:Math.max(0,Math.round((+v.hours||0)*60+(+v.mins||0)))};
       if(t)put(t.id,p);else{var n=Date.now();put("c"+n,Object.assign(p,{kind:"task",custom:true,created:n,done:false}))}
     },
     del:t?function(){put(t.id,{deleted:true})}:null});
