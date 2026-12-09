@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f5bea">
+<title>Mein 30-Tage-Plan</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--text:#1b1f27;--muted:#6a7280;--line:#e3e6eb;--accent:#2f5bea;--accentbg:#e9efff;--ok:#1f9d55;--bad:#d93c3c;--badbg:#fdeaea;--warnbg:#fff4d6;--warn:#8a6100}
+@media (prefers-color-scheme:dark){:root{--bg:#12151b;--card:#1b2029;--text:#eef0f4;--muted:#9aa3b2;--line:#2a313d;--accent:#7b9bff;--accentbg:#222b45;--ok:#4cc77f;--bad:#ff7a7a;--badbg:#3a2224;--warnbg:#3a3220;--warn:#f0c868}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(150px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:560px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:8px 0 2px}
+.sub{color:var(--muted);font-size:14px;margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:10px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.card b{font-size:18px}
+.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:10px 0 6px}
+.bar i{display:block;height:100%;width:0;background:var(--ok);border-radius:99px;transition:width .3s}
+.small{font-size:13px;color:var(--muted)}
+.tabs{display:flex;gap:6px;margin:14px 0;overflow-x:auto;padding-bottom:2px}
+.tabs button{flex:1 0 auto;min-height:44px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-size:14px;white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.tabs button.bad:not([aria-selected=true]){color:var(--bad)}
+.day{margin:18px 0 8px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.chip{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;text-transform:none;letter-spacing:0;background:var(--line);color:var(--muted);white-space:nowrap}
+.chip.today,.chip.pick{background:var(--accentbg);color:var(--accent)}
+.chip.late{background:var(--badbg);color:var(--bad)}
+.chip.ok{background:var(--accentbg);color:var(--ok)}
+.task{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:8px}
+.task.late{border-color:var(--bad)}
+.chk{flex:none;width:52px;height:52px;display:grid;place-items:center;background:none;border:0;padding:0;color:inherit}
+.chk span{width:26px;height:26px;border-radius:50%;border:2px solid var(--muted);display:grid;place-items:center;font-size:16px;color:#fff;line-height:1}
+.task.done .chk span{background:var(--ok);border-color:var(--ok)}
+.task.late .chk span{border-color:var(--bad)}
+.txt{flex:1;min-width:0;text-align:left;background:none;border:0;font:inherit;color:inherit;padding:10px 4px 10px 0;min-height:52px}
+.txt .t{display:block;overflow-wrap:anywhere}
+.txt .n{display:block;font-size:13px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
+.task.done .t{text-decoration:line-through;color:var(--muted)}
+.edit{flex:none;width:44px;height:52px;background:none;border:0;color:var(--muted);font-size:18px}
+.empty{text-align:center;color:var(--muted);padding:32px 12px}
+.rule{margin-top:22px;background:var(--warnbg);color:var(--warn);border-radius:14px;padding:12px 14px;font-size:14px}
+.btn{min-height:48px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-weight:600}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.full{width:100%;margin:6px 0 12px}
+.item{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.item .l1{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.item .l1 b{font-size:16px;overflow-wrap:anywhere}
+.l2{font-size:14px;color:var(--muted);margin-top:4px;overflow-wrap:anywhere;white-space:pre-wrap}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.gear{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:20px}
+.stat{display:flex;gap:8px;margin-top:6px}
+.stat div{flex:1;background:var(--bg);border-radius:12px;padding:8px 10px;text-align:center}
+.stat b{display:block;font-size:18px}
+.stat span{font-size:12px;color:var(--muted)}
+.nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);z-index:5}
+.nav button{flex:1;min-height:58px;background:none;border:0;color:var(--muted);font:inherit;font-size:12px;font-weight:600}
+.nav button[aria-current=page]{color:var(--accent)}
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(72px + env(safe-area-inset-bottom));min-width:56px;height:56px;padding:0 20px;border-radius:99px;border:0;background:var(--accent);color:#fff;font:inherit;font-weight:600;font-size:16px;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:4}
+.fab[hidden]{display:none}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.ov[hidden]{display:none}
+.sheet{width:100%;max-width:560px;background:var(--card);border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.sheet h2{margin:0 0 12px;font-size:18px}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input,textarea,select{width:100%;font:inherit;font-size:16px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px}
+textarea{min-height:80px;resize:vertical}
+.btns{display:flex;gap:8px;margin-top:16px}
+.btns .btn{flex:1;background:var(--bg)}
+.btns .btn.pri{background:var(--accent)}
+.btns .del{color:var(--bad);flex:0 0 auto;padding:0 14px}
+</style>
+
+<div class="wrap">
+  <div class="top"><div><h1 id="h1">Mein 30-Tage-Plan</h1>
+  <p class="sub" id="sub">9. Dezember 2026 bis 7. Januar 2027</p></div>
+  <button class="gear" id="gear" aria-label="Einstellungen">&#9881;</button></div>
+  <div id="main"></div>
+</div>
+
+<button class="fab" id="add" aria-label="Aufgabe hinzufügen">+ Aufgabe</button>
+<nav class="nav" id="nav"></nav>
+
+<div class="ov" id="ov" hidden>
+  <form class="sheet" id="f" autocomplete="off"></form>
+</div>
+
+<script>
+var BASE=[
+["2026-12-09","Ziel und Regeln lesen, 10 Ideen für Nischen aufschreiben"],
+["2026-12-10","Nischen prüfen: Gibt es Interesse? Digistore24-Produkte nur ansehen"],
+["2026-12-10","Mit den Eltern über das Vorhaben sprechen"],
+["2026-12-11","Frei oder 30 Min. Videos zu Webseiten-Grundlagen (optional)"],
+["2026-12-12","1 Nische festlegen"],
+["2026-12-12","Lernumgebung einrichten (Code-Editor, Browser-Tools)"],
+["2026-12-12","HTML-Grundlagen Teil 1"],
+["2026-12-13","HTML-Grundlagen Teil 2: Überschriften, Links, Bilder, Listen"],
+["2026-12-13","Erste einfache Seite bauen"],
+["2026-12-14","Mini-Übungen zu HTML"],
+["2026-12-15","Fragen sammeln und Rückblick auf Woche 1"],
+["2026-12-16","CSS-Grundlagen: Farben und Schrift"],
+["2026-12-17","CSS: Abstände und Layout"],
+["2026-12-18","Frei oder 30 Min. Videos zu Layout (optional)"],
+["2026-12-19","Demo-Webseite 1 bauen (erfundener Betrieb, z. B. Café Sonnenschein)"],
+["2026-12-20","Demo-Seite 1 fertigstellen, auf dem Handy testen, kostenlos veröffentlichen"],
+["2026-12-21","Feedback von Familie und Freunden einholen"],
+["2026-12-22","Demo-Seite 1 verbessern"],
+["2026-12-23","Texte für Webseiten: Was schafft Vertrauen? (1 Std.)"],
+["2026-12-26","Demo-Seite 2 planen (optional, 2 Std.)"],
+["2026-12-27","Demo-Seite 2 bauen (anderes Layout, z. B. Handwerker oder Verein)"],
+["2026-12-28","Texte für Demo-Seite 2 schreiben"],
+["2026-12-29","Freie Bilder auswählen (Unsplash oder Pexels, Lizenz beachten)"],
+["2026-12-30","Nischenseite planen: Startseite, 5 Artikelthemen, Platzhalter für Impressum und Datenschutz"],
+["2027-01-02","Nischenseite aufsetzen (Startseite und Navigation)"],
+["2027-01-03","Ersten Artikel schreiben und veröffentlichen (ohne Affiliate-Links)"],
+["2027-01-04","Zweiten Artikel entwerfen, Titel und Beschreibung (SEO-Grundlagen)"],
+["2027-01-06","Portfolio-Seite anlegen (Demo-Seite 1, Demo-Seite 2, Nischenseite)"],
+["2027-01-07","Rückblick: Was lief gut? Plan für Januar bis Juni anpassen"]
+];
+var WEEKS=[["w1","2026-12-09","2026-12-15","Woche 1"],["w2","2026-12-16","2026-12-22","Woche 2"],["w3","2026-12-23","2026-12-29","Woche 3"],["w4","2026-12-30","2027-01-05","Woche 4"],["w5","2027-01-06","2027-01-07","Abschluss"]];
+var START="2026-12-09",END="2027-01-07",UNLOCK="2027-07-14";
+var T0=BASE.map(function(r,i){return{id:"t"+String(i+1).padStart(2,"0"),kind:"task",date:r[0],title:r[1],note:"",minutes:0,order:i}});
+var docs={},view="plan",tab="open",LS="plan30-v2";
+var fmt=new Intl.DateTimeFormat("de-DE",{weekday:"short",day:"numeric",month:"short"});
+var fmtS=new Intl.DateTimeFormat("de-DE",{day:"numeric",month:"short"});
+var STAT=[["idea","Idee"],["check","Prüfen"],["chosen","Gewählt"],["dropped","Verworfen"]];
+var CSTAT=[["ask","Anfrage"],["offer","Angebot"],["job","Auftrag"],["done","Fertig"]];
+
+function $(id){return document.getElementById(id)}
+function pad(n){return String(n).padStart(2,"0")}
+function ds(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function today(){return ds(new Date())}
+function pd(s){var p=s.split("-");return new Date(+p[0],+p[1]-1,+p[2])}
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function dur(m){m=Math.round(m||0);var h=Math.floor(m/60),r=m%60;return h?h+" Std."+(r?" "+r+" Min.":""):r+" Min."}
+function lbl(list,v){for(var i=0;i<list.length;i++)if(list[i][0]===v)return list[i][1];return v||""}
+
+/* Speicher: lokal auf dem Handy, Sicherung als data.json in GitHub */
+var LS="plan30-v3",LC="plan-cfg",LL="plan-last";
+var CFG={},lastSync=0,syncMsg="",dirty=false,timer=null,armed=false;
+try{CFG=JSON.parse(localStorage.getItem(LC)||"{}")||{}}catch(e){CFG={}}
+try{lastSync=+localStorage.getItem(LL)||0}catch(e){}
+try{var raw=localStorage.getItem(LS);if(raw)docs=JSON.parse(raw)||{}}catch(e){docs={}}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(docs))}catch(e){}}
+function configured(){return !!(CFG.owner&&CFG.repo&&CFG.token)}
+function ghUrl(){return "https://api.github.com/repos/"+encodeURIComponent(CFG.owner)+"/"+encodeURIComponent(CFG.repo)+"/contents/data.json"}
+function hdr(){return{"Authorization":"Bearer "+CFG.token,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"}}
+function b64(t){var u=new TextEncoder().encode(t),r="";for(var i=0;i<u.length;i++)r+=String.fromCharCode(u[i]);return btoa(r)}
+function unb64(t){var r=atob(t.replace(/\s/g,"")),u=new Uint8Array(r.length);for(var i=0;i<r.length;i++)u[i]=r.charCodeAt(i);return new TextDecoder().decode(u)}
+function timeStr(ms){return new Date(ms).toLocaleString("de-DE",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}
+function setMsg(t){syncMsg=t;render()}
+function errText(e){return e&&e.message?e.message:"Unbekannter Fehler"}
+async function push(){
+  if(!configured()){setMsg("Erst GitHub verbinden (Einstellungen).");return}
+  clearTimeout(timer);setMsg("Sichere …");
+  try{
+    var r=await fetch(ghUrl(),{headers:hdr(),cache:"no-store"});
+    var sha=null;
+    if(r.ok){sha=(await r.json()).sha}else if(r.status!==404){throw new Error("GitHub meldet "+r.status+(r.status===401?" (Token falsch oder abgelaufen)":r.status===403||r.status===404?" (Rechte prüfen)":""))}
+    var body={message:"Plan-Daten "+new Date().toISOString(),content:b64(JSON.stringify({updated:Date.now(),docs:docs},null,1))};
+    if(sha)body.sha=sha;
+    var p=await fetch(ghUrl(),{method:"PUT",headers:Object.assign({"Content-Type":"application/json"},hdr()),body:JSON.stringify(body)});
+    if(!p.ok)throw new Error("GitHub meldet "+p.status+(p.status===403||p.status===404?" (Token braucht Contents: Read and write fürs Daten-Repo)":""));
+    dirty=false;lastSync=Date.now();try{localStorage.setItem(LL,String(lastSync))}catch(e){}
+    setMsg("Gesichert.");
+  }catch(e){setMsg("Sichern fehlgeschlagen: "+errText(e))}
+}
+async function restore(){
+  if(!configured()){setMsg("Erst GitHub verbinden (Einstellungen).");return}
+  setMsg("Lade …");
+  try{
+    var r=await fetch(ghUrl(),{headers:hdr(),cache:"no-store"});
+    if(r.status===404){setMsg("Im Repo liegt noch keine Sicherung.");return}
+    if(!r.ok)throw new Error("GitHub meldet "+r.status);
+    var j=await r.json(),data=JSON.parse(unb64(j.content));
+    docs=data.docs||{};saveLocal();dirty=false;setMsg("Wiederhergestellt.");
+  }catch(e){setMsg("Laden fehlgeschlagen: "+errText(e))}
+}
+function schedule(){if(!configured())return;clearTimeout(timer);timer=setTimeout(push,5000)}
+function put(id,patch){
+  var next=Object.assign({},docs[id]||{},patch,{id:id});
+  docs[id]=next;saveLocal();dirty=true;schedule();render();
+}
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden"&&dirty&&configured())push()});
+if(configured()&&!Object.keys(docs).length)restore();
+function ofKind(k){return Object.keys(docs).map(function(i){return docs[i]}).filter(function(d){return d&&d.kind===k&&!d.deleted})}
+
+/* Aufgaben */
+function tasks(){
+  var list=T0.map(function(t){return Object.assign({},t,docs[t.id]||{})});
+  Object.keys(docs).forEach(function(k){var o=docs[k];if(o&&o.kind==="task"&&o.custom)list.push(Object.assign({note:"",minutes:0,order:o.created||0},o))});
+  return list.filter(function(t){return !t.deleted}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:a.order-b.order});
+}
+function isLate(t){return !t.done&&t.date<today()}
+function streak(){
+  var days={};tasks().forEach(function(t){if(t.done&&t.doneAt)days[ds(new Date(t.doneAt))]=1});
+  var d=pd(today()),n=0;if(!days[ds(d)])d.setDate(d.getDate()-1);
+  while(days[ds(d)]){n++;d.setDate(d.getDate()-1)}
+  return n;
+}
+
+/* Formular-Sheet */
+function sheet(cfg){
+  var f=$("f");f.textContent="";f.appendChild(el("h2","",cfg.title));
+  var inputs={};
+  cfg.fields.forEach(function(fd){
+    f.appendChild(el("label","",fd.label));
+    var inp;
+    if(fd.type==="textarea")inp=el("textarea");
+    else if(fd.type==="select"){inp=el("select");fd.options.forEach(function(o){var op=el("option","",o[1]);op.value=o[0];inp.appendChild(op)})}
+    else{inp=el("input");inp.type=fd.type||"text";if(fd.type==="number"){inp.min="0";inp.step=fd.step||"1";inp.inputMode="decimal"}}
+    if(fd.type!=="select")inp.maxLength=fd.max||300;
+    inp.value=fd.value==null?"":fd.value;
+    if(fd.required)inp.required=true;
+    inputs[fd.key]=inp;f.appendChild(inp);
+  });
+  var b=el("div","btns");
+  if(cfg.del){var d=el("button","btn del","Löschen");d.type="button";d.onclick=function(){cfg.del();closeSheet()};b.appendChild(d)}
+  var c=el("button","btn","Abbrechen");c.type="button";c.onclick=closeSheet;b.appendChild(c);
+  var s=el("button","btn pri","Speichern");s.type="submit";b.appendChild(s);
+  f.appendChild(b);
+  f.onsubmit=function(e){e.preventDefault();var v={};Object.keys(inputs).forEach(function(k){v[k]=inputs[k].value.trim()});cfg.save(v);closeSheet()};
+  $("ov").hidden=false;
+  if(cfg.fields[0]&&cfg.fields[0].type!=="select")setTimeout(function(){try{inputs[cfg.fields[0].key].focus()}catch(e){}},50);
+}
+function closeSheet(){$("ov").hidden=true}
+$("ov").addEventListener("click",function(e){if(e.target===$("ov"))closeSheet()});
+
+/* Ansicht: Plan */
+function editTask(id){
+  var t=id?tasks().filter(function(x){return x.id===id})[0]:null;
+  sheet({title:t?"Aufgabe bearbeiten":"Neue Aufgabe",
+    fields:[{key:"title",label:"Titel",value:t?t.title:"",required:true,max:200},
+      {key:"date",label:"Datum",type:"date",value:t?t.date:today(),required:true},
+      {key:"minutes",label:"Gebrauchte Zeit (Minuten)",type:"number",value:t&&t.minutes?t.minutes:""},
+      {key:"note",label:"Notiz (optional)",type:"textarea",value:t?t.note:"",max:1000}],
+    save:function(v){
+      var p={title:v.title,date:v.date,note:v.note,minutes:Math.max(0,Math.round(+v.minutes||0))};
+      if(t)put(t.id,p);else{var n=Date.now();put("c"+n,Object.assign(p,{kind:"task",custom:true,created:n,done:false}))}
+    },
+    del:t?function(){put(t.id,{deleted:true})}:null});
+}
+function vPlan(m){
+  var tdy=today(),list=tasks();
+  var done=list.filter(function(t){return t.done}).length,late=list.filter(isLate).length,open=list.length-done;
+  var mins=list.reduce(function(a,t){return a+(t.minutes||0)},0);
+  var s=el("div","card"),r=el("div","row");
+  r.appendChild(el("b","",done+" von "+list.length+" erledigt"));
+  var day=tdy<START?"Start: "+fmt.format(pd(START)):tdy>END?"Plan beendet":"Tag "+(Math.round((pd(tdy)-pd(START))/86400000)+1)+" von 30";
+  r.appendChild(el("span","small",day));s.appendChild(r);
+  var bar=el("div","bar"),bi=el("i");bi.style.width=(list.length?Math.round(done/list.length*100):0)+"%";bar.appendChild(bi);s.appendChild(bar);
+  s.appendChild(el("div","small",late?late+" überfällig. Hol sie in Ruhe nach oder verschiebe das Datum.":"Nichts überfällig."));
+  var st=el("div","stat"),n=streak();
+  [[n+(n===1?" Tag":" Tage"),"Serie"],[dur(mins),"Zeit gesamt"],[String(open),"Noch offen"]].forEach(function(x){var d=el("div");d.appendChild(el("b","",x[0]));d.appendChild(el("span","",x[1]));st.appendChild(d)});
+  s.appendChild(st);m.appendChild(s);
+
+  var tabs=el("div","tabs");tabs.setAttribute("role","tablist");
+  [["open","Offen ("+open+")",""],["late","Überfällig ("+late+")",late?"bad":""],["done","Erledigt ("+done+")",""],["all","Alle ("+list.length+")",""]].forEach(function(x){
+    var b=el("button",x[2],x[1]);b.type="button";b.setAttribute("role","tab");b.setAttribute("aria-selected",String(tab===x[0]));
+    b.onclick=function(){tab=x[0];render()};tabs.appendChild(b);
+  });
+  m.appendChild(tabs);
+  var shown=list.filter(function(t){return tab==="all"||(tab==="open"&&!t.done)||(tab==="late"&&isLate(t))||(tab==="done"&&t.done)});
+  if(!shown.length){m.appendChild(el("div","empty",tab==="late"?"Nichts überfällig. Stark!":tab==="done"?"Noch nichts erledigt. Die erste Aufgabe wartet.":"Keine Aufgaben hier."));return}
+  var cur="";
+  shown.forEach(function(t){
+    if(t.date!==cur){
+      cur=t.date;var h=el("div","day",fmt.format(pd(t.date)));
+      if(t.date===tdy)h.appendChild(el("span","chip today","Heute"));
+      else if(t.date<tdy&&!t.done&&tab!=="done")h.appendChild(el("span","chip late","Überfällig"));
+      m.appendChild(h);
+    }
+    var row=el("div","task"+(t.done?" done":"")+(isLate(t)?" late":""));
+    var c=el("button","chk");c.type="button";c.setAttribute("aria-label",t.done?"Als offen markieren":"Als erledigt markieren");
+    c.appendChild(el("span","",t.done?"✓":""));
+    c.onclick=function(){put(t.id,{kind:"task",done:!t.done,doneAt:!t.done?Date.now():null})};
+    var tx=el("button","txt");tx.type="button";
+    tx.appendChild(el("span","t",t.title));
+    var meta=[];if(t.minutes)meta.push(dur(t.minutes));if(t.note)meta.push(t.note);
+    if(meta.length)tx.appendChild(el("span","n",meta.join(" · ")));
+    tx.onclick=function(){editTask(t.id)};
+    var ed=el("button","edit","✎");ed.type="button";ed.setAttribute("aria-label","Bearbeiten");ed.onclick=function(){editTask(t.id)};
+    row.appendChild(c);row.appendChild(tx);row.appendChild(ed);m.appendChild(row);
+  });
+  m.appendChild(el("div","rule","Regel bis zum 14.07.2027: Keine Einnahmen, keine bezahlten Aufträge, keine Affiliate-Links. Domain und Verträge nur mit deinen Eltern."));
+}
+
+/* Ansicht: Wochen */
+function editWeek(w){
+  var d=docs[w[0]]||{};
+  sheet({title:"Rückblick "+w[3],fields:[
+    {key:"good",label:"Was lief gut?",type:"textarea",value:d.good,max:1000},
+    {key:"hard",label:"Was war schwer?",type:"textarea",value:d.hard,max:1000},
+    {key:"next",label:"Was ändere ich nächste Woche?",type:"textarea",value:d.next,max:1000}],
+    save:function(v){put(w[0],{kind:"week",good:v.good,hard:v.hard,next:v.next})}});
+}
+function vWeeks(m){
+  var list=tasks(),tdy=today();
+  var totalMin=0,totalDone=0;
+  list.forEach(function(t){totalMin+=t.minutes||0;if(t.done)totalDone++});
+  var top=el("div","card"),st=el("div","stat");
+  [[String(totalDone),"Erledigt"],[dur(totalMin),"Zeit gesamt"],[streak()+" Tage","Serie"]].forEach(function(x){var d=el("div");d.appendChild(el("b","",x[0]));d.appendChild(el("span","",x[1]));st.appendChild(d)});
+  top.appendChild(el("b","","Gesamtauswertung"));top.appendChild(st);m.appendChild(top);
+  WEEKS.forEach(function(w){
+    var ws=list.filter(function(t){return t.date>=w[1]&&t.date<=w[2]});
+    var done=ws.filter(function(t){return t.done}).length,mins=ws.reduce(function(a,t){return a+(t.minutes||0)},0);
+    var pct=ws.length?Math.round(done/ws.length*100):0;
+    var c=el("div","card"),r=el("div","row");
+    r.appendChild(el("b","",w[3]+" · "+fmtS.format(pd(w[1]))+" – "+fmtS.format(pd(w[2]))));
+    r.appendChild(el("span","chip",done+"/"+ws.length));c.appendChild(r);
+    var bar=el("div","bar"),bi=el("i");bi.style.width=pct+"%";bar.appendChild(bi);c.appendChild(bar);
+    c.appendChild(el("div","small",pct+" % geschafft · Zeit: "+dur(mins)));
+    if(w[1]<=tdy&&ws.length){
+      var msg=pct>=80?"Starke Woche. Weiter so.":pct>=50?"Solide. Schau, was liegen geblieben ist.":"Das war zu viel oder zu wenig Zeit. Passe den Plan an, das ist okay.";
+      c.appendChild(el("div","l2",msg));
+    }
+    var d=docs[w[0]];
+    if(d&&(d.good||d.hard||d.next)){
+      var t=[];if(d.good)t.push("Lief gut: "+d.good);if(d.hard)t.push("Schwer: "+d.hard);if(d.next)t.push("Nächste Woche: "+d.next);
+      c.appendChild(el("div","l2",t.join("\n")));
+    }
+    var b=el("button","btn full",d&&(d.good||d.hard||d.next)?"Rückblick bearbeiten":"Rückblick schreiben");b.type="button";b.onclick=function(){editWeek(w)};
+    c.appendChild(b);m.appendChild(c);
+  });
+}
+
+/* Ansicht: Nischen */
+function editNiche(id){
+  var n=id?docs[id]:null;
+  sheet({title:n?"Nische bearbeiten":"Neue Nische",fields:[
+    {key:"name",label:"Nische",value:n?n.name:"",required:true,max:120},
+    {key:"status",label:"Status",type:"select",options:STAT,value:n?n.status:"idea"},
+    {key:"interest",label:"Mein Interesse (1 bis 5)",type:"select",options:[["1","1"],["2","2"],["3","3"],["4","4"],["5","5"]],value:n?n.interest:"3"},
+    {key:"note",label:"Notizen (Produkte, Konkurrenz, Ideen)",type:"textarea",value:n?n.note:"",max:1000}],
+    save:function(v){put(id||"n"+Date.now(),{kind:"niche",name:v.name,status:v.status,interest:+v.interest||3,note:v.note,created:n?n.created:Date.now()})},
+    del:n?function(){put(id,{deleted:true})}:null});
+}
+function vNiches(m){
+  var b=el("button","btn pri full","+ Nische hinzufügen");b.type="button";b.onclick=function(){editNiche(null)};m.appendChild(b);
+  var order={chosen:0,check:1,idea:2,dropped:3};
+  var list=ofKind("niche").sort(function(a,b){return (order[a.status]||0)-(order[b.status]||0)||(b.interest||0)-(a.interest||0)});
+  if(!list.length){m.appendChild(el("div","empty","Noch keine Nische. Heute Aufgabe 1: Schreibe 10 Ideen auf."));return}
+  list.forEach(function(n){
+    var it=el("button","item");it.type="button";
+    var l=el("div","l1");l.appendChild(el("b","",n.name));l.appendChild(el("span","chip"+(n.status==="chosen"?" ok":n.status==="check"?" pick":""),lbl(STAT,n.status)));it.appendChild(l);
+    it.appendChild(el("div","l2","Interesse: "+"●".repeat(n.interest||0)+"○".repeat(5-(n.interest||0))+(n.note?"\n"+n.note:"")));
+    it.onclick=function(){editNiche(n.id)};m.appendChild(it);
+  });
+}
+
+/* Ansicht: Ideen */
+function editIdea(id){
+  var i=id?docs[id]:null;
+  sheet({title:i?"Idee bearbeiten":"Neue Idee",fields:[{key:"text",label:"Idee oder Notiz",type:"textarea",value:i?i.text:"",required:true,max:1000}],
+    save:function(v){put(id||"i"+Date.now(),{kind:"idea",text:v.text,created:i?i.created:Date.now()})},
+    del:i?function(){put(id,{deleted:true})}:null});
+}
+function vIdeas(m){
+  var b=el("button","btn pri full","+ Idee hinzufügen");b.type="button";b.onclick=function(){editIdea(null)};m.appendChild(b);
+  var list=ofKind("idea").sort(function(a,b){return (b.created||0)-(a.created||0)});
+  if(!list.length){m.appendChild(el("div","empty","Hier landen Ideen für Webseiten, Artikel und Videos."));return}
+  list.forEach(function(i){
+    var it=el("button","item");it.type="button";
+    it.appendChild(el("div","l2",i.text));it.firstChild.style.color="var(--text)";it.firstChild.style.marginTop="0";
+    it.appendChild(el("div","small",fmtS.format(new Date(i.created||Date.now()))));
+    it.onclick=function(){editIdea(i.id)};m.appendChild(it);
+  });
+}
+
+/* Ansicht: Business (ab 18) */
+function editClient(id){
+  var c=id?docs[id]:null;
+  sheet({title:c?"Kunde bearbeiten":"Neuer Kunde",fields:[
+    {key:"name",label:"Name oder Betrieb",value:c?c.name:"",required:true,max:120},
+    {key:"status",label:"Status",type:"select",options:CSTAT,value:c?c.status:"ask"},
+    {key:"note",label:"Notizen",type:"textarea",value:c?c.note:"",max:1000}],
+    save:function(v){put(id||"k"+Date.now(),{kind:"client",name:v.name,status:v.status,note:v.note,created:c?c.created:Date.now()})},
+    del:c?function(){put(id,{deleted:true})}:null});
+}
+function editMoney(id){
+  var x=id?docs[id]:null;
+  sheet({title:x?"Eintrag bearbeiten":"Neuer Eintrag",fields:[
+    {key:"type",label:"Art",type:"select",options:[["in","Einnahme"],["out","Ausgabe"]],value:x?x.type:"in"},
+    {key:"desc",label:"Wofür?",value:x?x.desc:"",required:true,max:120},
+    {key:"amount",label:"Betrag in Euro",type:"number",step:"0.01",value:x?x.amount:"",required:true},
+    {key:"date",label:"Datum",type:"date",value:x?x.date:today(),required:true}],
+    save:function(v){put(id||"m"+Date.now(),{kind:"money",type:v.type,desc:v.desc,amount:Math.abs(+v.amount||0),date:v.date,created:x?x.created:Date.now()})},
+    del:x?function(){put(id,{deleted:true})}:null});
+}
+function vBiz(m){
+  var tdy=today();
+  if(tdy<UNLOCK){
+    var left=Math.ceil((pd(UNLOCK)-pd(tdy))/86400000);
+    var c=el("div","card");c.appendChild(el("b","","Gesperrt bis zum 14.07.2027"));
+    c.appendChild(el("div","l2","Hier verwaltest du später Kunden, Einnahmen und Ausgaben. Bis zu deinem 18. Geburtstag sind keine Einnahmen und keine Aufträge erlaubt. Noch "+left+" Tage. Bis dahin: lernen, Portfolio bauen, Nischenseite aufbauen."));
+    m.appendChild(c);return;
+  }
+  var kb=el("button","btn pri full","+ Kunde hinzufügen");kb.type="button";kb.onclick=function(){editClient(null)};m.appendChild(kb);
+  var cl=ofKind("client").sort(function(a,b){return (b.created||0)-(a.created||0)});
+  cl.forEach(function(c){var it=el("button","item");it.type="button";var l=el("div","l1");l.appendChild(el("b","",c.name));l.appendChild(el("span","chip pick",lbl(CSTAT,c.status)));it.appendChild(l);if(c.note)it.appendChild(el("div","l2",c.note));it.onclick=function(){editClient(c.id)};m.appendChild(it)});
+  var mb=el("button","btn full","+ Einnahme oder Ausgabe");mb.type="button";mb.onclick=function(){editMoney(null)};m.appendChild(mb);
+  var ml=ofKind("money").sort(function(a,b){return a.date<b.date?1:-1});
+  var inc=0,out=0;ml.forEach(function(x){if(x.type==="in")inc+=x.amount||0;else out+=x.amount||0});
+  var eur=new Intl.NumberFormat("de-DE",{style:"currency",currency:"EUR"});
+  var s=el("div","card"),st=el("div","stat");
+  [[eur.format(inc),"Einnahmen"],[eur.format(out),"Ausgaben"],[eur.format(inc-out),"Gewinn"]].forEach(function(x){var d=el("div");d.appendChild(el("b","",x[0]));d.appendChild(el("span","",x[1]));st.appendChild(d)});
+  s.appendChild(st);s.appendChild(el("div","small","Umsatzgrenzen für Kleinunternehmer beim Finanzamt prüfen."));m.appendChild(s);
+  ml.forEach(function(x){var it=el("button","item");it.type="button";var l=el("div","l1");l.appendChild(el("b","",x.desc));l.appendChild(el("span","chip"+(x.type==="in"?" ok":" late"),(x.type==="in"?"+":"−")+eur.format(x.amount||0)));it.appendChild(l);it.appendChild(el("div","l2",fmtS.format(pd(x.date))));it.onclick=function(){editMoney(x.id)};m.appendChild(it)});
+}
+
+function editCfg(){
+  sheet({title:"GitHub verbinden",fields:[
+    {key:"owner",label:"GitHub-Benutzername",value:CFG.owner||"",required:true,max:60},
+    {key:"repo",label:"Daten-Repo (privat)",value:CFG.repo||"plan-daten",required:true,max:100},
+    {key:"token",label:CFG.token?"Neuer Token (leer lassen = behalten)":"Token (nur Contents: Read and write)",type:"password",value:"",required:!CFG.token,max:400}],
+    save:function(v){CFG={owner:v.owner,repo:v.repo,token:v.token||CFG.token};try{localStorage.setItem(LC,JSON.stringify(CFG))}catch(e){}push()}});
+}
+function vSettings(m){
+  var c=el("div","card");c.appendChild(el("b","","GitHub-Sicherung"));
+  c.appendChild(el("div","l2",configured()?"Verbunden mit "+CFG.owner+"/"+CFG.repo:"Noch nicht verbunden. Ohne Sicherung bleiben deine Daten nur auf diesem Handy."));
+  c.appendChild(el("div","small",(syncMsg?syncMsg+" ":"")+(lastSync?"Zuletzt gesichert: "+timeStr(lastSync):"")));
+  m.appendChild(c);
+  var b1=el("button","btn pri full",configured()?"Verbindung ändern":"GitHub verbinden");b1.type="button";b1.onclick=editCfg;m.appendChild(b1);
+  var b2=el("button","btn full","Jetzt sichern");b2.type="button";b2.onclick=function(){push()};m.appendChild(b2);
+  var b3=el("button","btn full",armed?"Wirklich? Lokale Daten werden überschrieben":"Aus GitHub wiederherstellen");b3.type="button";
+  b3.onclick=function(){if(!armed){armed=true;render();setTimeout(function(){armed=false;render()},6000)}else{armed=false;restore()}};m.appendChild(b3);
+  var h=el("div","card");h.appendChild(el("b","","Hinweise"));
+  h.appendChild(el("div","l2","Dein Token bleibt nur auf diesem Handy gespeichert. Gib ihn niemandem und poste ihn nie im Chat.\nEr sollte nur für das private Daten-Repo gelten und nur Dateien schreiben dürfen.\nDie App sichert fünf Sekunden nach jeder Änderung automatisch."));
+  m.appendChild(h);
+}
+var VIEWS=[["plan","Plan","Mein 30-Tage-Plan",vPlan],["weeks","Wochen","Wochenrückblick",vWeeks],["niches","Nischen","Nischen-Recherche",vNiches],["ideas","Ideen","Ideen und Notizen",vIdeas],["biz","Business","Kunden und Einnahmen",vBiz],["settings","Einstellungen","Einstellungen",vSettings]];
+function render(){
+  var cur=VIEWS.filter(function(v){return v[0]===view})[0];
+  $("h1").textContent=cur[2];
+  $("sub").textContent=view==="plan"?"9. Dezember 2026 bis 7. Januar 2027":"";
+  $("sub").style.display=view==="plan"?"":"none";
+  var m=$("main");m.textContent="";cur[3](m);
+  $("add").hidden=view!=="plan";
+  var nav=$("nav");nav.textContent="";
+  VIEWS.slice(0,5).forEach(function(v){var b=el("button","",v[1]);b.type="button";if(v[0]===view)b.setAttribute("aria-current","page");b.onclick=function(){view=v[0];render();window.scrollTo(0,0)};nav.appendChild(b)});
+}
+$("add").onclick=function(){editTask(null)};
+$("gear").onclick=function(){view="settings";render();window.scrollTo(0,0)};
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
+render();
+setInterval(function(){if($("ov").hidden)render()},60000);
+</script>
+</body>
+</html>
