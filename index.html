@@ -61,6 +61,10 @@ h1{font-size:22px;margin:8px 0 2px}
 .timer .tt{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px}
 .timer .tt b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
 .timer .btn{min-height:44px;background:var(--accent);border-color:var(--accent);color:#fff}
+.thumbs{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 10px}
+.th{position:relative;width:76px;height:76px}
+.th img{width:100%;height:100%;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.th button{position:absolute;top:-8px;right:-8px;width:28px;height:28px;border-radius:50%;border:0;background:var(--bad);color:#fff;font-size:16px;line-height:1}
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .gear{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:20px}
 .stat{display:flex;gap:8px;margin-top:6px}
@@ -95,6 +99,7 @@ textarea{min-height:80px;resize:vertical}
 <button class="fab" id="add" aria-label="Aufgabe hinzufügen">+ Aufgabe</button>
 <nav class="nav" id="nav"></nav>
 
+<div class="ov" id="lb" hidden style="align-items:center;z-index:20"><img id="lbi" alt="Bild" style="max-width:96vw;max-height:92vh;border-radius:12px"></div>
 <div class="ov" id="ov" hidden>
   <form class="sheet" id="f" autocomplete="off"></form>
 </div>
@@ -175,6 +180,7 @@ async function push(){
     if(sha)body.sha=sha;
     var p=await fetch(ghUrl(),{method:"PUT",headers:Object.assign({"Content-Type":"application/json"},hdr()),body:JSON.stringify(body)});
     if(!p.ok)throw new Error("GitHub meldet "+p.status+(p.status===403||p.status===404?" (Token braucht Contents: Read and write fürs Daten-Repo)":""));
+    await uploadImages();
     dirty=false;lastSync=Date.now();try{localStorage.setItem(LL,String(lastSync))}catch(e){}
     setMsg("Gesichert.");
   }catch(e){setMsg("Sichern fehlgeschlagen: "+errText(e))}
@@ -187,8 +193,36 @@ async function restore(){
     if(r.status===404){setMsg("Im Repo liegt noch keine Sicherung.");return}
     if(!r.ok)throw new Error("GitHub meldet "+r.status);
     var j=await r.json(),data=JSON.parse(unb64(j.content));
-    docs=data.docs||{};saveLocal();dirty=false;setMsg("Wiederhergestellt.");
+    docs=data.docs||{};saveLocal();dirty=false;markUp();setMsg("Wiederhergestellt.");
   }catch(e){setMsg("Laden fehlgeschlagen: "+errText(e))}
+}
+var UP={};try{UP=JSON.parse(localStorage.getItem("plan-up")||"{}")||{}}catch(e){UP={}}
+function saveUP(){try{localStorage.setItem("plan-up",JSON.stringify(UP))}catch(e){}}
+function allImgNames(){var n=[];Object.keys(docs).forEach(function(k){var o=docs[k];if(o&&o.images)o.images.forEach(function(x){if(n.indexOf(x)<0)n.push(x)})});return n}
+function markUp(){allImgNames().forEach(function(x){UP[x]=1});saveUP()}
+var idbP=null;
+function idb(){if(!idbP)idbP=new Promise(function(res,rej){var r=indexedDB.open("plan-img",1);r.onupgradeneeded=function(){r.result.createObjectStore("b")};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}});return idbP}
+function idbPut(k,v){return idb().then(function(d){return new Promise(function(res,rej){var t=d.transaction("b","readwrite");t.objectStore("b").put(v,k);t.oncomplete=res;t.onerror=function(){rej(t.error)}})})}
+function idbGet(k){return idb().then(function(d){return new Promise(function(res,rej){var q=d.transaction("b").objectStore("b").get(k);q.onsuccess=function(){res(q.result||null)};q.onerror=function(){rej(q.error)}})})}
+function imgApi(n){return"https://api.github.com/repos/"+encodeURIComponent(CFG.owner)+"/"+encodeURIComponent(CFG.repo)+"/contents/images/"+encodeURIComponent(n)}
+function blobB64(b){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(String(r.result).split(",")[1])};r.onerror=function(){rej(r.error)};r.readAsDataURL(b)})}
+function shrink(file){return new Promise(function(res,rej){var u=URL.createObjectURL(file),im=new Image();im.onload=function(){var w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,1600/Math.max(w,h));var c=document.createElement("canvas");c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(function(b){b?res(b):rej(new Error("Bild"))},"image/jpeg",0.7)};im.onerror=function(){URL.revokeObjectURL(u);rej(new Error("Bild nicht lesbar"))};im.src=u})}
+var URLS={};
+async function imgUrl(n){
+  if(URLS[n])return URLS[n];
+  var b=await idbGet(n);
+  if(!b&&configured()){var r=await fetch(imgApi(n),{headers:Object.assign({},hdr(),{"Accept":"application/vnd.github.raw+json"}),cache:"no-store"});if(r.ok){b=new Blob([await r.blob()],{type:"image/jpeg"});await idbPut(n,b)}}
+  if(!b)return null;
+  URLS[n]=URL.createObjectURL(b);return URLS[n];
+}
+async function uploadImages(){
+  var names=allImgNames().filter(function(x){return !UP[x]});
+  for(var i=0;i<names.length;i++){
+    var b=await idbGet(names[i]);if(!b)continue;
+    var r=await fetch(imgApi(names[i]),{method:"PUT",headers:Object.assign({"Content-Type":"application/json"},hdr()),body:JSON.stringify({message:"Bild "+names[i],content:await blobB64(b)})});
+    if(!r.ok&&r.status!==422)throw new Error("Bild-Upload meldet "+r.status);
+    UP[names[i]]=1;saveUP();
+  }
 }
 function schedule(){if(!configured())return;clearTimeout(timer);timer=setTimeout(push,5000)}
 function put(id,patch){
@@ -242,29 +276,48 @@ function sheet(cfg){
     if(fd.required)inp.required=true;
     inputs[fd.key]=inp;f.appendChild(inp);
   });
+  var imgs=cfg.imgs?cfg.imgs.slice():null;
+  if(imgs){
+    f.appendChild(el("label","","Bilder (Screenshots)"));
+    var th=el("div","thumbs");f.appendChild(th);
+    var fi=document.createElement("input");fi.type="file";fi.accept="image/*";fi.multiple=true;
+    var drawT=function(){th.textContent="";imgs.forEach(function(n,ix){
+      var w=el("div","th"),im=document.createElement("img");im.alt="Bild";w.appendChild(im);
+      imgUrl(n).then(function(u){if(u)im.src=u}).catch(function(){});
+      im.onclick=function(){if(im.src){$("lbi").src=im.src;$("lb").hidden=false}};
+      var x=el("button","","×");x.type="button";x.setAttribute("aria-label","Bild entfernen");x.onclick=function(){imgs.splice(ix,1);drawT()};
+      w.appendChild(x);th.appendChild(w)})};
+    fi.onchange=async function(){
+      var fs=Array.prototype.slice.call(fi.files||[]);
+      for(var i=0;i<fs.length;i++){try{var bl=await shrink(fs[i]),nm="i"+Date.now()+"_"+Math.random().toString(36).slice(2,7)+".jpg";await idbPut(nm,bl);imgs.push(nm)}catch(e){}}
+      fi.value="";drawT();
+    };
+    f.appendChild(fi);drawT();
+  }
   var b=el("div","btns");
   if(cfg.del){var d=el("button","btn del","Löschen");d.type="button";d.onclick=function(){cfg.del();closeSheet()};b.appendChild(d)}
   var c=el("button","btn","Abbrechen");c.type="button";c.onclick=closeSheet;b.appendChild(c);
   var s=el("button","btn pri","Speichern");s.type="submit";b.appendChild(s);
   f.appendChild(b);
-  f.onsubmit=function(e){e.preventDefault();var v={};Object.keys(inputs).forEach(function(k){v[k]=inputs[k].value.trim()});cfg.save(v);closeSheet()};
+  f.onsubmit=function(e){e.preventDefault();var v={};Object.keys(inputs).forEach(function(k){v[k]=inputs[k].value.trim()});cfg.save(v,imgs);closeSheet()};
   $("ov").hidden=false;
   if(cfg.fields[0]&&cfg.fields[0].type!=="select")setTimeout(function(){try{inputs[cfg.fields[0].key].focus()}catch(e){}},50);
 }
 function closeSheet(){$("ov").hidden=true}
+$("lb").addEventListener("click",function(){$("lb").hidden=true;$("lbi").removeAttribute("src")});
 $("ov").addEventListener("click",function(e){if(e.target===$("ov"))closeSheet()});
 
 /* Ansicht: Plan */
 function editTask(id){
   var t=id?tasks().filter(function(x){return x.id===id})[0]:null;
-  sheet({title:t?"Aufgabe bearbeiten":"Neue Aufgabe",
+  sheet({imgs:(t&&t.images)||[],title:t?"Aufgabe bearbeiten":"Neue Aufgabe",
     fields:[{key:"title",label:"Titel",value:t?t.title:"",required:true,max:200},
       {key:"date",label:"Datum",type:"date",value:t?t.date:today(),required:true},
       {key:"hours",label:"Gebrauchte Zeit: Stunden",type:"number",step:"any",value:t&&t.minutes?Math.floor(t.minutes/60):""},
       {key:"mins",label:"Gebrauchte Zeit: Minuten",type:"number",step:"any",value:t&&t.minutes?t.minutes%60:""},
       {key:"note",label:"Notiz (optional)",type:"textarea",value:t?t.note:"",max:1000}],
-    save:function(v){
-      var p={title:v.title,date:v.date,note:v.note,minutes:Math.max(0,Math.round((+v.hours||0)*60+(+v.mins||0)))};
+    save:function(v,im){
+      var p={images:im,title:v.title,date:v.date,note:v.note,minutes:Math.max(0,Math.round((+v.hours||0)*60+(+v.mins||0)))};
       if(t)put(t.id,p);else{var n=Date.now();put("c"+n,Object.assign(p,{kind:"task",custom:true,created:n,done:false}))}
     },
     del:t?function(){put(t.id,{deleted:true})}:null});
@@ -313,7 +366,7 @@ function vPlan(m){
     c.onclick=function(){put(t.id,{kind:"task",done:!t.done,doneAt:!t.done?Date.now():null})};
     var tx=el("button","txt");tx.type="button";
     tx.appendChild(el("span","t",t.title));
-    var meta=[];if(t.minutes)meta.push(dur(t.minutes));if(t.note)meta.push(t.note);
+    var meta=[];if(t.minutes)meta.push(dur(t.minutes));if(t.note)meta.push(t.note);if(t.images&&t.images.length)meta.push(t.images.length+(t.images.length>1?" Bilder":" Bild"));
     if(meta.length)tx.appendChild(el("span","n",meta.join(" · ")));
     tx.onclick=function(){editTask(t.id)};
     var ed=el("button","edit","✎");ed.type="button";ed.setAttribute("aria-label","Bearbeiten");ed.onclick=function(){editTask(t.id)};
@@ -367,12 +420,12 @@ function vWeeks(m){
 /* Ansicht: Nischen */
 function editNiche(id){
   var n=id?docs[id]:null;
-  sheet({title:n?"Nische bearbeiten":"Neue Nische",fields:[
+  sheet({imgs:(n&&n.images)||[],title:n?"Nische bearbeiten":"Neue Nische",fields:[
     {key:"name",label:"Nische",value:n?n.name:"",required:true,max:120},
     {key:"status",label:"Status",type:"select",options:STAT,value:n?n.status:"idea"},
     {key:"interest",label:"Mein Interesse (1 bis 5)",type:"select",options:[["1","1"],["2","2"],["3","3"],["4","4"],["5","5"]],value:n?n.interest:"3"},
     {key:"note",label:"Notizen (Produkte, Konkurrenz, Ideen)",type:"textarea",value:n?n.note:"",max:1000}],
-    save:function(v){put(id||"n"+Date.now(),{kind:"niche",name:v.name,status:v.status,interest:+v.interest||3,note:v.note,created:n?n.created:Date.now()})},
+    save:function(v,im){put(id||"n"+Date.now(),{images:im,kind:"niche",name:v.name,status:v.status,interest:+v.interest||3,note:v.note,created:n?n.created:Date.now()})},
     del:n?function(){put(id,{deleted:true})}:null});
 }
 function vNiches(m){
@@ -391,8 +444,8 @@ function vNiches(m){
 /* Ansicht: Ideen */
 function editIdea(id){
   var i=id?docs[id]:null;
-  sheet({title:i?"Idee bearbeiten":"Neue Idee",fields:[{key:"text",label:"Idee oder Notiz",type:"textarea",value:i?i.text:"",required:true,max:1000}],
-    save:function(v){put(id||"i"+Date.now(),{kind:"idea",text:v.text,created:i?i.created:Date.now()})},
+  sheet({imgs:(i&&i.images)||[],title:i?"Idee bearbeiten":"Neue Idee",fields:[{key:"text",label:"Idee oder Notiz",type:"textarea",value:i?i.text:"",required:true,max:1000}],
+    save:function(v,im){put(id||"i"+Date.now(),{images:im,kind:"idea",text:v.text,created:i?i.created:Date.now()})},
     del:i?function(){put(id,{deleted:true})}:null});
 }
 function vIdeas(m){
