@@ -169,7 +169,14 @@ function unb64(t){var r=atob(t.replace(/\s/g,"")),u=new Uint8Array(r.length);for
 function timeStr(ms){return new Date(ms).toLocaleString("de-DE",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}
 function setMsg(t){syncMsg=t;render()}
 function errText(e){return e&&e.message?e.message:"Unbekannter Fehler"}
+var pushing=false,again=false;
 async function push(){
+  if(pushing){again=true;return}
+  pushing=true;
+  try{for(var i=0;i<3;i++){var r=await push1();if(r!=="retry")break;await new Promise(function(x){setTimeout(x,1500)})}}
+  finally{pushing=false;if(again){again=false;push()}}
+}
+async function push1(){
   if(!configured()){setMsg("Erst GitHub verbinden (Einstellungen).");return}
   clearTimeout(timer);setMsg("Sichere …");
   try{
@@ -182,8 +189,8 @@ async function push(){
     if(!p.ok)throw new Error("GitHub meldet "+p.status+(p.status===403||p.status===404?" (Token braucht Contents: Read and write fürs Daten-Repo)":""));
     await uploadImages();
     dirty=false;lastSync=Date.now();try{localStorage.setItem(LL,String(lastSync))}catch(e){}
-    setMsg("Gesichert.");
-  }catch(e){setMsg("Sichern fehlgeschlagen: "+errText(e))}
+    setMsg("Gesichert.");return true;
+  }catch(e){setMsg("Sichern fehlgeschlagen: "+errText(e));return /meldet 409/.test(errText(e))?"retry":false}
 }
 async function restore(){
   if(!configured()){setMsg("Erst GitHub verbinden (Einstellungen).");return}
