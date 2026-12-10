@@ -437,6 +437,7 @@ function editNiche(id){
 }
 function vNiches(m){
   var b=el("button","btn pri full","+ Nische hinzufügen");b.type="button";b.onclick=function(){editNiche(null)};m.appendChild(b);
+  var mk=el("button","btn full","Digistore24-Markt öffnen");mk.type="button";mk.onclick=function(){view="markt";render();window.scrollTo(0,0)};m.appendChild(mk);
   var order={chosen:0,check:1,idea:2,dropped:3};
   var list=ofKind("niche").sort(function(a,b){return (order[a.status]||0)-(order[b.status]||0)||(b.interest||0)-(a.interest||0)});
   if(!list.length){m.appendChild(el("div","empty","Noch keine Nische. Heute Aufgabe 1: Schreibe 10 Ideen auf."));return}
@@ -528,7 +529,80 @@ function vSettings(m){
   h.appendChild(el("div","l2","Dein Token bleibt nur auf diesem Handy gespeichert. Gib ihn niemandem und poste ihn nie im Chat.\nEr sollte nur für das private Daten-Repo gelten und nur Dateien schreiben dürfen.\nDie App sichert fünf Sekunden nach jeder Änderung automatisch."));
   m.appendChild(h);
 }
-var VIEWS=[["plan","Plan","Mein 30-Tage-Plan",vPlan],["weeks","Wochen","Wochenrückblick",vWeeks],["niches","Nischen","Nischen-Recherche",vNiches],["ideas","Ideen","Ideen und Notizen",vIdeas],["biz","Business","Kunden und Einnahmen",vBiz],["settings","Einstellungen","Einstellungen",vSettings]];
+/* Digistore24-Markt (nur Lesen, Key bleibt nur auf diesem Handy) */
+var DSK="";try{DSK=localStorage.getItem("plan-ds")||""}catch(e){}
+var DS={entries:null,msg:"",q:"",busy:false};
+function pickList(d){
+  if(Array.isArray(d))return d;
+  if(d&&typeof d==="object"){
+    var ks=Object.keys(d);
+    for(var i=0;i<ks.length;i++)if(Array.isArray(d[ks[i]]))return d[ks[i]];
+    var v=ks.map(function(k){return d[k]}).filter(function(x){return x&&typeof x==="object"});
+    if(v.length)return v;
+  }
+  return [];
+}
+function editDsKey(){
+  sheet({title:"Digistore24-API-Key",fields:[{key:"key",label:DSK?"Neuer Key (leer lassen = behalten)":"API-Key (nur Lesezugriff!)",type:"password",value:"",required:!DSK,max:200}],
+    save:function(v){if(v.key){DSK=v.key;try{localStorage.setItem("plan-ds",DSK)}catch(e){}}DS.msg="Key gespeichert. Tippe auf Laden.";render()},
+    del:DSK?function(){DSK="";try{localStorage.removeItem("plan-ds")}catch(e){}DS={entries:null,msg:"Key entfernt.",q:"",busy:false};render()}:null});
+}
+async function dsLoad(){
+  if(!DSK){DS.msg="Erst den API-Key eintragen.";render();return}
+  DS.busy=true;DS.msg="Lade Marktplatz …";render();
+  try{
+    var r=await fetch("https://www.digistore24.com/api/call/listMarketplaceEntries",{headers:{"X-DS-API-KEY":DSK,"Accept":"application/json"}});
+    var j=await r.json();
+    if(j.result!=="success")throw new Error((j.message||"Fehler")+(j.code?" ("+j.code+")":""));
+    DS.entries=pickList(j.data);
+    DS.msg=DS.entries.length+" Einträge geladen.";
+  }catch(e){
+    DS.entries=null;
+    DS.msg=(e&&e.name==="TypeError")?"Verbindung blockiert oder offline. Der Browser lässt die Anfrage evtl. nicht zu (CORS). Dann geht es so nicht aus der App.":"Fehler: "+errText(e);
+  }
+  DS.busy=false;render();
+}
+function editProduct(id){
+  var d=docs[id];
+  sheet({title:d.name||"Produkt",fields:[{key:"note",label:"Notiz",type:"textarea",value:d.note||"",max:1000}],
+    save:function(v){put(id,{note:v.note})},del:function(){put(id,{deleted:true})}});
+}
+function fld(v,suf){return v==null||v===""?"–":String(v)+(suf||"")}
+function vMarkt(m){
+  var back=el("button","btn full","← Zurück zu Nischen");back.type="button";back.onclick=function(){view="niches";render()};m.appendChild(back);
+  var c=el("div","card");c.appendChild(el("b","","Digistore24-Marktplatz"));
+  c.appendChild(el("div","l2",DSK?"API-Key ist gespeichert (nur auf diesem Handy).":"Noch kein Key. Lege in Digistore24 einen Key mit nur Lesezugriff an."));
+  if(DS.msg)c.appendChild(el("div","small",DS.msg));
+  m.appendChild(c);
+  var b1=el("button","btn full",DSK?"API-Key ändern":"API-Key eintragen");b1.type="button";b1.onclick=editDsKey;m.appendChild(b1);
+  var b2=el("button","btn pri full",DS.busy?"Lädt …":"Marktplatz laden");b2.type="button";b2.disabled=DS.busy;b2.onclick=dsLoad;m.appendChild(b2);
+  var saved=ofKind("product");
+  if(saved.length){
+    m.appendChild(el("div","day","Gemerkt"));
+    saved.sort(function(a,b){return (b.created||0)-(a.created||0)}).forEach(function(p){
+      var it=el("button","item");it.type="button";var l=el("div","l1");l.appendChild(el("b","",p.name));l.appendChild(el("span","chip ok",fld(p.profit," €")));it.appendChild(l);
+      it.appendChild(el("div","l2","Preis: "+fld(p.price)+" · Anteil: "+fld(p.share)+" · Storno: "+fld(p.cancel," %")+(p.note?"\n"+p.note:"")));
+      it.onclick=function(){editProduct(p.id)};m.appendChild(it);
+    });
+  }
+  if(DS.entries){
+    var q=el("input");q.placeholder="Suchen, z. B. Arduino";q.value=DS.q;q.setAttribute("aria-label","Suche");q.style.margin="14px 0 8px";
+    q.onchange=function(){DS.q=q.value.trim();render()};m.appendChild(q);
+    var t=DS.q.toLowerCase();
+    var list=DS.entries.filter(function(e){var h=((e.headline||e.name||"")+" "+(e.product_category||"")+" "+(e.description||"")).toLowerCase();return !t||h.indexOf(t)>=0});
+    m.appendChild(el("div","small",list.length+" Treffer"+(list.length>60?", die ersten 60:":"")));
+    list.slice(0,60).forEach(function(e){
+      var it=el("div","item"),l=el("div","l1");
+      l.appendChild(el("b","",e.headline||e.name||("Eintrag "+e.id)));
+      l.appendChild(el("span","chip",fld(e.stats_stars," ★")));it.appendChild(l);
+      it.appendChild(el("div","l2","Preis: "+fld(e.price," "+(e.currency||""))+" · Anteil: "+fld(e.affiliate_share)+"\nVerdienst/Verkauf: "+fld(e.stats_affiliate_profit_sale," €")+" · Conversion: "+fld(e.stats_conversion_rate," %")+" · Storno: "+fld(e.stats_cancel_rate," %")+"\nSprache: "+fld(e.language)+" · Kategorie: "+fld(e.product_category)));
+      var sb=el("button","btn full","Merken");sb.type="button";sb.style.marginBottom="0";
+      sb.onclick=function(){put("p"+e.id,{kind:"product",entry:e.id,name:e.headline||e.name||"Produkt",price:e.price,share:e.affiliate_share,profit:e.stats_affiliate_profit_sale,cancel:e.stats_cancel_rate,conv:e.stats_conversion_rate,stars:e.stats_stars,created:Date.now(),deleted:false})};
+      it.appendChild(sb);m.appendChild(it);
+    });
+  }
+}
+var VIEWS=[["plan","Plan","Mein 30-Tage-Plan",vPlan],["weeks","Wochen","Wochenrückblick",vWeeks],["niches","Nischen","Nischen-Recherche",vNiches],["ideas","Ideen","Ideen und Notizen",vIdeas],["biz","Business","Kunden und Einnahmen",vBiz],["settings","Einstellungen","Einstellungen",vSettings],["markt","Digistore24-Markt","Digistore24-Markt",vMarkt]];
 function render(){
   var cur=VIEWS.filter(function(v){return v[0]===view})[0];
   $("h1").textContent=cur[2];
